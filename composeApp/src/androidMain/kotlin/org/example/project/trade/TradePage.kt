@@ -49,7 +49,7 @@ fun StockModalSheet(
     onDismiss: () -> Unit,
     onStockChange: (Stock) -> Unit,
     portfolio: Map<String, Int> = emptyMap(),
-    onTradeCompleted: ((String, Int, TradeType) -> Unit)? = null,
+    onTradeCompleted: (() -> Unit)? = null,
     viewModel: PortfolioViewModel? = null
 ) {
     val currentIndex = stocks.indexOf(currentStock)
@@ -198,7 +198,7 @@ fun StockModalSheet(
                     currentStock.price,
                     tradeType!!
                 )
-                onTradeCompleted?.invoke(currentStock.stockName, quantity, tradeType!!)
+                onTradeCompleted?.invoke()
             },
             currentPortfolio = portfolio
         )

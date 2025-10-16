@@ -40,6 +40,7 @@ fun StocksList(
 ) {
     var showModal by remember { mutableStateOf(false) }
     var selectedStock by remember { mutableStateOf<Stock?>(null) }
+    var refreshTrigger by remember { mutableStateOf(0) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -62,11 +63,17 @@ fun StocksList(
             StockModalSheet(
                 currentStock = stock,
                 stocks = stocks,
-                onDismiss = { showModal = false },
+                onDismiss = {
+                    showModal = false
+                    refreshTrigger++
+                },
                 onStockChange = { newStock ->
                     selectedStock = newStock
                 },
                 portfolio = portfolio,
+                onTradeCompleted = {
+                    refreshTrigger++
+                },
                 viewModel = viewModel
             )
         }

@@ -1,25 +1,59 @@
 package org.example.project.repository
 
+import android.content.Context
 import kotlinx.coroutines.flow.Flow
-import org.example.project.dao.PortfolioDao
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import org.example.project.database.DatabaseHelper
 import org.example.project.entities.PortfolioItem
 import org.example.project.trade.components.TradeType
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 class PortfolioRepository(
-    private val portfolioDao: PortfolioDao
+    private val context: Context
 ) {
 
-    fun getAllPortfolioItems(): Flow<List<PortfolioItem>> = portfolioDao.getAllPortfolioItems()
+    private val refreshTrigger = MutableStateFlow(0)
 
-    suspend fun getPortfolioItem(stockName: String): PortfolioItem? =
-        portfolioDao.getPortfolioItem(stockName)
+    private fun getDatabase(): DatabaseHelper = DatabaseHelper(context)
 
-    fun getTotalPortfolioValue(): Flow<Double> = portfolioDao.getTotalPortfolioValue()
+    fun getAllPortfolioItems(): Flow<List<PortfolioItem>> = flow {
+        val db = getDatabase()
+        val items = db.getAllPortfolioItems()
+        db.close()
+        emit(items)
+    }.combineWithRefresh()
 
-    suspend fun getStockQuantity(stockName: String): Int =
-        portfolioDao.getStockQuantity(stockName)
+    fun getTotalPortfolioValue(): Flow<Double> = flow {
+        val db = getDatabase()
+        val total = db.getTotalPortfolioValue()
+        db.close()
+        emit(total)
+    }.combineWithRefresh()
+
+    fun getPortfolioMap(): Flow<Map<String, Int>> = flow {
+        val db = getDatabase()
+        val items = db.getAllPortfolioItems()
+        val portfolioMap = items.associate { it.stockName to it.quantity }
+        db.close()
+        emit(portfolioMap)
+    }.combineWithRefresh()
+
+    suspend fun getPortfolioItem(stockName: String): PortfolioItem? {
+        val db = getDatabase()
+        val item = db.getPortfolioItem(stockName)
+        db.close()
+        return item
+    }
+
+    suspend fun getStockQuantity(stockName: String): Int {
+        val db = getDatabase()
+        val quantity = db.getStockQuantity(stockName)
+        db.close()
+        return quantity
+    }
 
     private fun roundMoney(value: Double): Double {
         return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
@@ -39,6 +73,7 @@ class PortfolioRepository(
                 executeSell(stockName, quantity, price)
             }
         }
+        refreshTrigger.value++
     }
 
     private suspend fun executeBuy(
@@ -46,15 +81,16 @@ class PortfolioRepository(
         quantity: Int,
         price: Double
     ) {
+        val db = getDatabase()
         val totalAmount = roundMoney(quantity * price)
-        val currentItem = portfolioDao.getPortfolioItem(stockName)
+        val currentItem = db.getPortfolioItem(stockName)
 
         if (currentItem != null) {
             val newQuantity = currentItem.quantity + quantity
             val newTotalInvested = roundMoney(currentItem.totalInvested + totalAmount)
             val newAveragePrice = roundMoney(newTotalInvested / newQuantity)
 
-            portfolioDao.insertOrUpdatePortfolioItem(
+            db.insertOrUpdatePortfolioItem(
                 currentItem.copy(
                     quantity = newQuantity,
                     averagePrice = newAveragePrice,
@@ -62,7 +98,7 @@ class PortfolioRepository(
                 )
             )
         } else {
-            portfolioDao.insertOrUpdatePortfolioItem(
+            db.insertOrUpdatePortfolioItem(
                 PortfolioItem(
                     stockName = stockName,
                     quantity = quantity,
@@ -71,6 +107,7 @@ class PortfolioRepository(
                 )
             )
         }
+        db.close()
     }
 
     private suspend fun executeSell(
@@ -78,7 +115,8 @@ class PortfolioRepository(
         quantity: Int,
         price: Double
     ) {
-        val currentItem = portfolioDao.getPortfolioItem(stockName)
+        val db = getDatabase()
+        val currentItem = db.getPortfolioItem(stockName)
 
         if (currentItem != null && currentItem.quantity >= quantity) {
             val newQuantity = currentItem.quantity - quantity
@@ -88,15 +126,24 @@ class PortfolioRepository(
                 val soldAmount = roundMoney(currentItem.totalInvested * soldProportion)
                 val newTotalInvested = roundMoney(currentItem.totalInvested - soldAmount)
 
-                portfolioDao.insertOrUpdatePortfolioItem(
+                db.insertOrUpdatePortfolioItem(
                     currentItem.copy(
                         quantity = newQuantity,
                         totalInvested = newTotalInvested
                     )
                 )
             } else {
-                portfolioDao.deletePortfolioItem(currentItem)
+                db.deletePortfolioItem(stockName)
             }
         }
+        db.close()
+    }
+
+    fun triggerRefresh() {
+        refreshTrigger.value++
+    }
+
+    private fun <T> Flow<T>.combineWithRefresh(): Flow<T> {
+        return combine(this, refreshTrigger) { data, _ -> data }
     }
 }

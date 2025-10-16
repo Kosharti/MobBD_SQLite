@@ -21,9 +21,8 @@ class PortfolioViewModel(
     private val _tradeResult = MutableStateFlow<TradeResult?>(null)
     val tradeResult: StateFlow<TradeResult?> = _tradeResult
 
-    private val _refreshTrigger = MutableStateFlow(0)
-
     val portfolioChange: Flow<Double> = portfolioItems.map { items ->
+        // Здесь можно добавить логику расчета изменения портфеля
         0.0
     }
 
@@ -39,7 +38,6 @@ class PortfolioViewModel(
                 _tradeResult.value = TradeResult.Success(
                     "Успешно ${if (type == TradeType.BUY) "куплено" else "продано"} $quantity акций $stockName"
                 )
-                triggerRefresh()
             } catch (e: Exception) {
                 _tradeResult.value = TradeResult.Error(
                     "Ошибка при выполнении сделки: ${e.message}"
@@ -53,17 +51,14 @@ class PortfolioViewModel(
     }
 
     fun getPortfolioMap(): Flow<Map<String, Int>> {
-        return portfolioItems.map { items ->
-            items.associate { it.stockName to it.quantity }
+        return portfolioRepository.getPortfolioMap()
+    }
+
+    fun refreshPortfolioData() {
+        viewModelScope.launch {
+            portfolioRepository.triggerRefresh()
         }
     }
-
-    private fun triggerRefresh() {
-        _refreshTrigger.value++
-    }
-
-    fun getPortfolioItemsWithRefresh(): Flow<List<PortfolioItem>> = portfolioItems
-    fun getTotalPortfolioValueWithRefresh(): Flow<Double> = totalPortfolioValue
 }
 
 sealed class TradeResult {

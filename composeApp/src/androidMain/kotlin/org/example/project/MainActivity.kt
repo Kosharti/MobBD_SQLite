@@ -5,17 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import org.example.project.database.AppDatabase
 import org.example.project.repository.PortfolioRepository
 import org.example.project.viewmodel.PortfolioViewModel
 
 class MainActivity : ComponentActivity() {
 
-    private val database by lazy { AppDatabase.getDatabase(this) }
     private val portfolioRepository by lazy {
-        PortfolioRepository(
-            database.portfolioDao()
-        )
+        PortfolioRepository(this)
     }
     private val portfolioViewModel: PortfolioViewModel by viewModels {
         PortfolioViewModelFactory(portfolioRepository)

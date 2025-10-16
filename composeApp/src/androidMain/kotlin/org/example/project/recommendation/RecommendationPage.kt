@@ -29,10 +29,20 @@ fun RecommendationPage(
     viewModel: PortfolioViewModel
 ) {
     var portfolio by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var refreshCounter by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(key1 = refreshCounter) {
         viewModel.getPortfolioMap().collectLatest { portfolioMap ->
             portfolio = portfolioMap
+        }
+    }
+
+    LaunchedEffect(key1 = viewModel.tradeResult) {
+        viewModel.tradeResult.collectLatest { result ->
+            if (result != null) {
+                refreshCounter++
+                viewModel.clearTradeResult()
+            }
         }
     }
 
