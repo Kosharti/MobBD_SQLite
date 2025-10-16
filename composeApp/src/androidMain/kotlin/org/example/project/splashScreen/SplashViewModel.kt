@@ -16,14 +16,12 @@ class SplashViewModel : ViewModel() {
 
     private fun simulateLoading() {
         viewModelScope.launch {
-            // Быстрая симуляция загрузки для анимации
             val steps = 5
             repeat(steps) { step ->
                 delay(100)
                 loadingProgress.value = (step + 1) / steps.toFloat()
             }
 
-            // Завершаем загрузку чтобы запустить анимации
             isLoadingCompleted.value = true
         }
     }

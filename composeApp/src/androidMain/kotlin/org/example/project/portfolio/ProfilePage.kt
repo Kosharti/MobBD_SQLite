@@ -57,27 +57,22 @@ fun ProfilePage(
     var portfolioChange by remember { mutableStateOf(0.0) }
     var refreshCounter by remember { mutableStateOf(0) }
 
-    // Слушаем изменения портфеля
     LaunchedEffect(key1 = refreshCounter) {
         viewModel.getPortfolioMap().collectLatest { portfolioMap ->
             portfolio = portfolioMap
         }
     }
 
-    // Слушаем общую стоимость портфеля
     LaunchedEffect(key1 = refreshCounter) {
         viewModel.totalPortfolioValue.collectLatest { totalValue ->
             totalPortfolioValue = totalValue
         }
     }
 
-    // Слушаем результаты торгов и обновляем данные
     LaunchedEffect(key1 = viewModel.tradeResult) {
         viewModel.tradeResult.collectLatest { result ->
             if (result != null) {
-                // При любом результате торгов обновляем данные
                 refreshCounter++
-                // Очищаем результат после обработки
                 viewModel.clearTradeResult()
             }
         }

@@ -48,15 +48,14 @@ import org.example.project.portfolio.components.CustomClickable
 @Composable
 fun TradeModalSheet(
     stock: Stock,
-    tradeType: TradeType, // BUY или SELL
+    tradeType: TradeType,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
-    currentPortfolio: Map<String, Int> = emptyMap() // Карта акций в портфеле: stockName -> количество
+    currentPortfolio: Map<String, Int> = emptyMap()
 ) {
     val currentQuantity = remember { mutableIntStateOf(1) }
     val quantityText = remember { mutableStateOf(currentQuantity.intValue.toString()) }
 
-    // Проверяем есть ли акция в портфеле
     val hasStockInPortfolio = (currentPortfolio[stock.stockName] ?: 0) > 0
     val maxSellQuantity = currentPortfolio[stock.stockName] ?: 0
 
@@ -71,7 +70,6 @@ fun TradeModalSheet(
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Заголовок
             Text(
                 text = if (tradeType == TradeType.BUY) "Покупка акций" else "Продажа акций",
                 fontFamily = FontFamily(Font(R.font.montserrat_bold)),
@@ -88,7 +86,6 @@ fun TradeModalSheet(
                 modifier = Modifier.padding(bottom = 24.dp)
             )
 
-            // Уведомление если нет акций в портфеле при продаже
             if (tradeType == TradeType.SELL && !hasStockInPortfolio) {
                 Box(
                     modifier = Modifier
@@ -108,7 +105,6 @@ fun TradeModalSheet(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Счетчик количества
             Text(
                 text = "Количество акций",
                 fontFamily = FontFamily(Font(R.font.montserrat_semibold)),
@@ -122,7 +118,6 @@ fun TradeModalSheet(
                 quantityText = quantityText.value,
                 onQuantityChange = { newQuantity ->
                     if (tradeType == TradeType.SELL && hasStockInPortfolio) {
-                        // Ограничиваем максимальным количеством для продажи
                         currentQuantity.intValue = newQuantity.coerceIn(1, maxSellQuantity)
                     } else {
                         currentQuantity.intValue = newQuantity.coerceAtLeast(1)
@@ -143,7 +138,6 @@ fun TradeModalSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Информация о сумме
             val totalAmount = currentQuantity.intValue * stock.price
             Text(
                 text = "Общая сумма: ${"%.2f".format(totalAmount)} ₽",
@@ -153,12 +147,10 @@ fun TradeModalSheet(
                 modifier = Modifier.padding(bottom = 24.dp)
             )
 
-            // Кнопки отмена/подтвердить
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                // Кнопка отмена
                 CustomClickable(
                     onClick = onDismiss,
                     shape = RoundedCornerShape(15.dp),
@@ -179,7 +171,6 @@ fun TradeModalSheet(
                     }
                 }
 
-                // Кнопка подтвердить (заблокирована если продажа без акций)
                 val isConfirmEnabled = tradeType == TradeType.BUY || hasStockInPortfolio
                 CustomClickable(
                     onClick = {
@@ -234,7 +225,6 @@ fun QuantitySelector(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        // Кнопка минус
         CustomClickable(
             onClick = {
                 val newQuantity = quantity - 1
@@ -263,7 +253,6 @@ fun QuantitySelector(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Поле ввода количества
         Box(
             modifier = Modifier
                 .width(100.dp)
@@ -273,7 +262,6 @@ fun QuantitySelector(
             BasicTextField(
                 value = quantityText,
                 onValueChange = { newText ->
-                    // Разрешаем только цифры
                     if (newText.all { it.isDigit() } || newText.isEmpty()) {
                         onTextChange(newText)
                     }
@@ -292,7 +280,6 @@ fun QuantitySelector(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Кнопка плюс
         CustomClickable(
             onClick = {
                 val newQuantity = quantity + 1
@@ -320,7 +307,6 @@ fun QuantitySelector(
         }
     }
 
-    // Отображение максимального количества если есть ограничение
     maxQuantity?.let { max ->
         Text(
             text = "Максимум: $max акций",
@@ -332,7 +318,6 @@ fun QuantitySelector(
     }
 }
 
-// Enum для типа операции
 enum class TradeType {
     BUY, SELL
 }

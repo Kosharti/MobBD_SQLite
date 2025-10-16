@@ -3,6 +3,7 @@ package org.example.project.repository
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import org.example.project.database.DatabaseHelper
@@ -17,7 +18,19 @@ class PortfolioRepository(
 
     private val refreshTrigger = MutableStateFlow(0)
 
+    private val _totalPortfolioValue = MutableStateFlow(loadInitialPortfolioValue())
+
     private fun getDatabase(): DatabaseHelper = DatabaseHelper(context)
+
+    private fun loadInitialPortfolioValue(): Double {
+        val db = getDatabase()
+        val totalValue = db.getTotalPortfolioValue()
+        db.close()
+
+        android.util.Log.d("PORTFOLIO_INIT", "Initial portfolio value loaded: $totalValue")
+
+        return totalValue
+    }
 
     fun getAllPortfolioItems(): Flow<List<PortfolioItem>> = flow {
         val db = getDatabase()
@@ -31,6 +44,7 @@ class PortfolioRepository(
         val total = db.getTotalPortfolioValue()
         db.close()
         emit(total)
+        _totalPortfolioValue.value = total
     }.combineWithRefresh()
 
     fun getPortfolioMap(): Flow<Map<String, Int>> = flow {
@@ -66,13 +80,15 @@ class PortfolioRepository(
         type: TradeType
     ) {
         when (type) {
-            TradeType.BUY -> {
-                executeBuy(stockName, quantity, price)
-            }
-            TradeType.SELL -> {
-                executeSell(stockName, quantity, price)
-            }
+            TradeType.BUY -> executeBuy(stockName, quantity, price)
+            TradeType.SELL -> executeSell(stockName, quantity, price)
         }
+
+        val db = getDatabase()
+        val newTotal = db.getTotalPortfolioValue()
+        db.close()
+        _totalPortfolioValue.value = newTotal
+
         refreshTrigger.value++
     }
 
@@ -138,6 +154,8 @@ class PortfolioRepository(
         }
         db.close()
     }
+
+    fun getTotalPortfolioValueState(): StateFlow<Double> = _totalPortfolioValue
 
     fun triggerRefresh() {
         refreshTrigger.value++

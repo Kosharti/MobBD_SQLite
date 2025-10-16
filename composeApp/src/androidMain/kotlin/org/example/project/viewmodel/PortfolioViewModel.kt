@@ -17,12 +17,12 @@ class PortfolioViewModel(
 
     val portfolioItems: Flow<List<PortfolioItem>> = portfolioRepository.getAllPortfolioItems()
     val totalPortfolioValue: Flow<Double> = portfolioRepository.getTotalPortfolioValue()
+    val totalPortfolioValueState = portfolioRepository.getTotalPortfolioValueState()
 
     private val _tradeResult = MutableStateFlow<TradeResult?>(null)
     val tradeResult: StateFlow<TradeResult?> = _tradeResult
 
     val portfolioChange: Flow<Double> = portfolioItems.map { items ->
-        // Здесь можно добавить логику расчета изменения портфеля
         0.0
     }
 

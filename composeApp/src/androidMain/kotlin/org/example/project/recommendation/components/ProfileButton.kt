@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,13 +39,7 @@ import org.example.project.viewmodel.PortfolioViewModel
 
 @Composable
 fun ProfileButton(navController: NavController, viewModel: PortfolioViewModel) {
-    var totalPortfolioValue by remember { mutableStateOf(0.0) }
-
-    LaunchedEffect(Unit) {
-        viewModel.totalPortfolioValue.collectLatest { totalValue ->
-            totalPortfolioValue = totalValue
-        }
-    }
+    val totalPortfolioValue by viewModel.totalPortfolioValueState.collectAsState()
 
     CustomClickable(
         onClick = { navController.navigate("profile") },

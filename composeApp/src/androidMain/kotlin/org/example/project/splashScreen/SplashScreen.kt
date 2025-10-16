@@ -67,7 +67,6 @@ fun SplashScreen(
         label = "initialIconScale"
     )
 
-    // Анимации для финальной композиции
     val finalLogoOffsetX by animateDpAsState(
         targetValue = if (animationPhase == 2) 0.dp else (-80).dp,
         animationSpec = tween(
